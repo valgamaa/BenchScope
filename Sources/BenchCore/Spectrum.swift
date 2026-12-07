@@ -50,7 +50,8 @@ public struct Spectrum {
             if picked.allSatisfy({ abs($0.0 - c.0) >= minSeparationBins }) { picked.append(c) }
             if picked.count == count { break }
         }
-        return picked.map { (i, mag) in
+        return picked.map { p -> (frequency: Double, magnitude: Double) in
+            let (i, mag) = p
             let a = dBV(i - 1), b = dBV(i), c = dBV(i + 1)
             let denom = a - 2 * b + c
             let delta = denom == 0 ? 0 : 0.5 * (a - c) / denom

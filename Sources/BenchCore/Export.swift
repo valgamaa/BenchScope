@@ -11,7 +11,7 @@ public enum Export {
         out += "$comment Acquisition at \(SI.format(cap.sampleRate, unit: "Hz")) $end\n"
         out += "$timescale 1 ps $end\n"
         out += "$scope module logic $end\n"
-        func ident(_ ch: Int) -> String { String(UnicodeScalar(UInt8(33 + ch))) }
+        func ident(_ ch: Int) -> String { String(Character(UnicodeScalar(UInt8(33 + ch)))) }
         for ch in 0..<n {
             let name = (ch < channelNames.count && !channelNames[ch].isEmpty ? channelNames[ch] : "D\(ch)")
                 .replacingOccurrences(of: " ", with: "_")
