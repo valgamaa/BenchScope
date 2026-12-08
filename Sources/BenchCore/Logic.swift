@@ -1,7 +1,8 @@
 import Foundation
 
 /// A finished logic analyser capture. Bit n of each sample is channel Dn.
-public final class LogicCapture {
+/// Immutable after init, so safe to share across threads.
+public final class LogicCapture: @unchecked Sendable {
     public let sampleRate: Double
     public let channelCount: Int
     public let samples: [UInt16]
@@ -130,7 +131,9 @@ public struct LogicTrigger: Equatable, Codable {
 }
 
 /// Streams raw fx2lafw data into a capture, handling pre/post trigger buffering.
-public final class LogicAcquirer {
+/// Not thread-safe: callers serialise access (the app guards `feed` with a lock and only
+/// reads the result after the USB stream has ended).
+public final class LogicAcquirer: @unchecked Sendable {
     public let wide: Bool
     public let totalSamples: Int
     public let preSamples: Int

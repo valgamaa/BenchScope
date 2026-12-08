@@ -30,6 +30,15 @@ public struct AcquisitionPlan: Equatable {
     /// True for slow timebases where the display scrolls continuously.
     public var roll: Bool
     public var channels: Int
+
+    public init(rawRate: Double, rateID: UInt8, oversample: Int, screenSamples: Int, roll: Bool, channels: Int) {
+        self.rawRate = rawRate
+        self.rateID = rateID
+        self.oversample = oversample
+        self.screenSamples = screenSamples
+        self.roll = roll
+        self.channels = channels
+    }
 }
 
 public enum ScopeSpec {

@@ -1,4 +1,5 @@
 import BenchCore
+import BenchUSB
 import Foundation
 import SwiftUI
 
