@@ -46,11 +46,11 @@ struct WelcomeView: View {
     var body: some View {
         VStack(spacing: 22) {
             Image(systemName: "waveform.path.ecg.rectangle")
-                .font(.system(size: 64, weight: .light))
+                .font(.ui(64, weight: .light))
                 .foregroundStyle(.secondary)
-            Text("BenchScope").font(.largeTitle.weight(.semibold))
+            Text("BenchScope").font(.ui(26, weight: .semibold))
             Text(model.status)
-                .font(.title3)
+                .font(.ui(15))
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
             ProgressView().controlSize(.small)
@@ -61,7 +61,7 @@ struct WelcomeView: View {
                 Label("Firmware is loaded automatically each time the device is plugged in.", systemImage: "4.circle")
                 Label("To switch modes, unplug, change the button, and plug back in.", systemImage: "5.circle")
             }
-            .font(.body)
+            .font(.ui(13))
             .padding(16)
             .background(RoundedRectangle(cornerRadius: 10).fill(Color.secondary.opacity(0.08)))
             HStack(spacing: 14) {
@@ -82,15 +82,15 @@ struct SideSection<Content: View>: View {
     @ViewBuilder var content: Content
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: S(8)) {
             HStack(spacing: 6) {
-                if let color { Circle().fill(color).frame(width: 8, height: 8) }
-                Text(title).font(.system(size: 11, weight: .semibold)).foregroundStyle(.secondary)
+                if let color { Circle().fill(color).frame(width: S(8), height: S(8)) }
+                Text(title).font(.ui(11, weight: .semibold)).foregroundStyle(.secondary)
                     .textCase(.uppercase)
             }
             content
         }
-        .padding(10)
+        .padding(S(10))
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(RoundedRectangle(cornerRadius: 8).fill(Color.secondary.opacity(0.07)))
     }
@@ -102,9 +102,9 @@ struct Row<Content: View>: View {
     @ViewBuilder var content: Content
     var body: some View {
         HStack {
-            Text(label).foregroundStyle(.secondary).frame(width: 78, alignment: .leading)
+            Text(label).foregroundStyle(.secondary).frame(width: S(78), alignment: .leading)
             content
         }
-        .font(.system(size: 12))
+        .font(.ui(12))
     }
 }

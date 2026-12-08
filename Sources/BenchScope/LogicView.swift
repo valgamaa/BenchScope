@@ -21,7 +21,7 @@ struct LogicView: View {
             }
             Divider()
             LogicSidebar(c: c, editing: $editing, selectedDecoder: $selectedDecoder)
-                .frame(width: 310)
+                .frame(width: S(310))
         }
         .sheet(item: $editing) { entry in
             DecoderEditor(c: c, entry: entry) { result in
@@ -53,47 +53,41 @@ struct LogicView: View {
     private var toolbar: some View {
         HStack(spacing: 10) {
             if c.isBusy {
-                Button { c.stop() } label: { Label("Stop", systemImage: "stop.fill").frame(width: 70) }
+                Button { c.stop() } label: { Label("Stop", systemImage: "stop.fill").frame(width: S(70)) }
                     .tint(.red).buttonStyle(.borderedProminent)
                     .keyboardShortcut(.space, modifiers: [])
             } else {
-                Button { c.run() } label: { Label("Capture", systemImage: "play.fill").frame(width: 70) }
+                Button { c.run() } label: { Label("Capture", systemImage: "play.fill").frame(width: S(70)) }
                     .tint(.green).buttonStyle(.borderedProminent)
                     .keyboardShortcut(.space, modifiers: [])
             }
             Toggle("Repeat", isOn: $c.settings.repeatCapture).toggleStyle(.checkbox)
             Divider().frame(height: 18)
-            Picker("", selection: $c.settings.sixteenChannels) {
-                Text("8 ch").tag(false)
-                Text("16 ch").tag(true)
-            }
-            .pickerStyle(.segmented).labelsHidden().frame(width: 110)
+            SegPicker(selection: $c.settings.sixteenChannels, [(false, "8 ch"), (true, "16 ch")])
+            .frame(width: S(110))
             .disabled(c.isBusy)
             .onChange(of: c.settings.sixteenChannels) { _ in
                 let maxRate = LogicSpec.maxRate(channels: c.settings.channelCount)
                 if c.settings.sampleRate > maxRate { c.settings.sampleRate = maxRate }
             }
-            Picker("", selection: $c.settings.sampleRate) {
-                ForEach(LogicSpec.sampleRates.filter { $0 <= LogicSpec.maxRate(channels: c.settings.channelCount) }, id: \.self) {
-                    Text(SI.format($0, unit: "S/s")).tag($0)
-                }
+            MenuPicker(selection: $c.settings.sampleRate,
+                       options: LogicSpec.sampleRates.filter { $0 <= LogicSpec.maxRate(channels: c.settings.channelCount) }) {
+                SI.format($0, unit: "S/s")
             }
-            .labelsHidden().frame(width: 100).disabled(c.isBusy)
-            Picker("", selection: $c.settings.captureLength) {
-                ForEach(LogicSpec.captureLengths, id: \.self) { n in
-                    Text("\(SI.format(Double(n), unit: "", digits: 3))samples").tag(n)
-                }
+            .frame(width: S(100)).disabled(c.isBusy)
+            MenuPicker(selection: $c.settings.captureLength, options: LogicSpec.captureLengths) {
+                "\(SI.format(Double($0), unit: "", digits: 3))samples"
             }
-            .labelsHidden().frame(width: 120).disabled(c.isBusy)
+            .frame(width: S(120)).disabled(c.isBusy)
             Text("= \(SI.format(Double(c.settings.captureLength) / c.settings.sampleRate, unit: "s"))")
-                .font(.system(size: 11)).foregroundStyle(.secondary)
+                .font(.ui(11)).foregroundStyle(.secondary)
             Divider().frame(height: 18)
             if case .capturing(let p) = c.state {
-                ProgressView(value: p).frame(width: 80)
+                ProgressView(value: p).frame(width: S(80))
             } else if c.state == .waitingForTrigger || c.state == .processing {
-                ProgressView().controlSize(.small)
+                ProgressView().controlSize(TextScale.small)
             }
-            Text(stateText).font(.system(size: 12)).lineLimit(1)
+            Text(stateText).font(.ui(12)).lineLimit(1)
             Spacer()
             HStack(spacing: 2) {
                 Button { c.zoom(by: 0.5) } label: { Image(systemName: "minus.magnifyingglass") }
@@ -102,7 +96,7 @@ struct LogicView: View {
                     .help("Zoom to fit")
             }
             .disabled(c.capture == nil)
-            Menu {
+            ScaledMenu(title: "Export", systemImage: "square.and.arrow.up") {
                 Button("Save capture as VCD…") {
                     if let s = c.exportVCD() {
                         AppModel.save(text: s, suggestedName: "logic-\(AppModel.timestamp).vcd", type: UTType(filenameExtension: "vcd") ?? .plainText)
@@ -114,8 +108,7 @@ struct LogicView: View {
                     }
                 }
                 .disabled(c.settings.decoders.isEmpty)
-            } label: { Label("Export", systemImage: "square.and.arrow.up") }
-            .frame(width: 100)
+            }
             .disabled(c.capture == nil)
             if model.isDemo { Button("Close demo") { model.closeDemo() } }
         }
@@ -164,10 +157,10 @@ final class ScrollZoomMonitor: ObservableObject {
 }
 
 struct LogicLayout {
-    static let gutter: CGFloat = 92
-    static let ruler: CGFloat = 24
-    static let channelHeight: CGFloat = 26
-    static let decoderHeight: CGFloat = 24
+    static var gutter: CGFloat { S(92) }
+    static var ruler: CGFloat { S(24) }
+    static var channelHeight: CGFloat { S(26) }
+    static var decoderHeight: CGFloat { S(24) }
 }
 
 struct LogicCanvas: View {
@@ -261,7 +254,7 @@ struct LogicCanvas: View {
             if x >= LogicLayout.gutter {
                 var p = Path(); p.move(to: CGPoint(x: x, y: LogicLayout.ruler)); p.addLine(to: CGPoint(x: x, y: bottom))
                 ctx.stroke(p, with: .color(.orange.opacity(0.8)), style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
-                ctx.draw(Text("T").font(.system(size: 10, weight: .bold)).foregroundColor(.orange), at: CGPoint(x: x + 6, y: LogicLayout.ruler - 7))
+                ctx.draw(Text("T").font(.ui(10, weight: .bold)).foregroundColor(.orange), at: CGPoint(x: x + 6, y: LogicLayout.ruler - S(7)))
             }
         }
         for (i, cur) in [c.cursorA, c.cursorB].enumerated() {
@@ -270,8 +263,8 @@ struct LogicCanvas: View {
             guard x >= LogicLayout.gutter else { continue }
             var p = Path(); p.move(to: CGPoint(x: x, y: 0)); p.addLine(to: CGPoint(x: x, y: bottom))
             ctx.stroke(p, with: .color(Palette.cursor), lineWidth: 1)
-            ctx.draw(Text(i == 0 ? "A" : "B").font(.system(size: 10, weight: .bold)).foregroundColor(Palette.cursor),
-                     at: CGPoint(x: x + 6, y: 8))
+            ctx.draw(Text(i == 0 ? "A" : "B").font(.ui(10, weight: .bold)).foregroundColor(Palette.cursor),
+                     at: CGPoint(x: x + 6, y: S(8)))
         }
         if let h = hover, h.x > LogicLayout.gutter {
             var p = Path(); p.move(to: CGPoint(x: h.x, y: LogicLayout.ruler)); p.addLine(to: CGPoint(x: h.x, y: bottom))
@@ -286,17 +279,17 @@ struct LogicCanvas: View {
             ctx.fill(Path(rect), with: .color(Palette.screen))
             ctx.fill(Path(roundedRect: CGRect(x: 4, y: y + 5, width: 6, height: LogicLayout.channelHeight - 10), cornerRadius: 2),
                      with: .color(channelColor(ch)))
-            ctx.draw(Text(c.settings.names[ch]).font(.system(size: 11, weight: .medium)).foregroundColor(.white),
+            ctx.draw(Text(c.settings.names[ch]).font(.ui(11, weight: .medium)).foregroundColor(.white),
                      at: CGPoint(x: 16, y: y + LogicLayout.channelHeight / 2), anchor: .leading)
             let cond = c.settings.trigger.conditions[ch]
             if cond != .dontCare {
-                ctx.draw(Text(cond.rawValue).font(.system(size: 11, weight: .bold)).foregroundColor(.orange),
+                ctx.draw(Text(cond.rawValue).font(.ui(11, weight: .bold)).foregroundColor(.orange),
                          at: CGPoint(x: LogicLayout.gutter - 10, y: y + LogicLayout.channelHeight / 2), anchor: .trailing)
             }
             y += LogicLayout.channelHeight
         }
         for row in decoderRows {
-            ctx.draw(Text(row.name).font(.system(size: 10, weight: .semibold)).foregroundColor(.gray),
+            ctx.draw(Text(row.name).font(.ui(10, weight: .semibold)).foregroundColor(.gray),
                      at: CGPoint(x: 16, y: y + LogicLayout.decoderHeight / 2), anchor: .leading)
             y += LogicLayout.decoderHeight
         }
@@ -318,10 +311,10 @@ struct LogicCanvas: View {
         var grid = Path()
         while t < t0 + secondsSpan {
             let x = xFor(t * cap.sampleRate, plotWidth: plotWidth)
-            grid.move(to: CGPoint(x: x, y: LogicLayout.ruler - 6)); grid.addLine(to: CGPoint(x: x, y: 10_000))
+            grid.move(to: CGPoint(x: x, y: LogicLayout.ruler - S(6))); grid.addLine(to: CGPoint(x: x, y: 10_000))
             let rel = cap.triggerIndex.map { t - Double($0) / cap.sampleRate } ?? t
-            ctx.draw(Text(SI.format(rel, unit: "s")).font(.system(size: 9)).foregroundColor(.gray),
-                     at: CGPoint(x: x + 3, y: 8), anchor: .leading)
+            ctx.draw(Text(SI.format(rel, unit: "s")).font(.ui(9)).foregroundColor(.gray),
+                     at: CGPoint(x: x + 3, y: S(9)), anchor: .leading)
             t += step
         }
         ctx.stroke(grid, with: .color(Palette.grid), lineWidth: 0.6)
@@ -410,9 +403,9 @@ struct LogicCanvas: View {
                 continue
             }
             ctx.fill(Path(roundedRect: rect, cornerRadius: min(6, rect.height / 2)), with: .color(color.opacity(0.75)))
-            let text = Text(it.text).font(.system(size: 10, weight: .medium, design: .monospaced)).foregroundColor(.white)
+            let text = Text(it.text).font(.ui(10, weight: .medium, design: .monospaced)).foregroundColor(.white)
             let resolved = ctx.resolve(text)
-            let ts = resolved.measure(in: CGSize(width: 1000, height: 20))
+            let ts = resolved.measure(in: CGSize(width: 10_000, height: 100))
             if ts.width + 6 < rect.width {
                 ctx.draw(resolved, at: CGPoint(x: rect.midX, y: rect.midY))
             }
@@ -470,7 +463,8 @@ struct LogicFooter: View {
                 Spacer()
             }
         }
-        .font(.system(size: 11, design: .monospaced))
+        .font(.ui(11, design: .monospaced))
+        .lineLimit(1)
         .foregroundColor(Palette.cursor)
         .padding(.horizontal, 12)
         .padding(.vertical, 6)

@@ -23,7 +23,7 @@ struct ScopeView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 if c.settings.showFFT {
                     Divider()
-                    SpectrumCanvas(c: c).frame(height: 220)
+                    SpectrumCanvas(c: c).frame(height: S(220))
                 }
                 Divider()
                 MeasurementBar(c: c)
@@ -32,7 +32,7 @@ struct ScopeView: View {
             ScrollView {
                 ScopeSidebar(c: c, showCalibration: $showCalibration).padding(10)
             }
-            .frame(width: 300)
+            .frame(width: S(300))
         }
         .sheet(isPresented: $showCalibration) { CalibrationSheet(c: c) }
         .alert(c.message ?? "", isPresented: Binding(get: { c.message != nil }, set: { if !$0 { c.message = nil } })) {
@@ -53,7 +53,7 @@ struct ScopeView: View {
         HStack(spacing: 10) {
             Button { c.toggleRun() } label: {
                 Label(c.running ? "Stop" : "Run", systemImage: c.running ? "stop.fill" : "play.fill")
-                    .frame(width: 60)
+                    .frame(width: S(60))
             }
             .keyboardShortcut(.space, modifiers: [])
             .tint(c.running ? .red : .green)
@@ -64,16 +64,16 @@ struct ScopeView: View {
                 .keyboardShortcut("a", modifiers: [.command, .shift])
             Divider().frame(height: 18)
             HStack(spacing: 6) {
-                Circle().fill(c.running ? statusColor : .red).frame(width: 9, height: 9)
-                Text(c.running ? c.status : "Stopped").font(.system(size: 12, weight: .medium)).frame(minWidth: 110, alignment: .leading)
+                Circle().fill(c.running ? statusColor : .red).frame(width: S(9), height: S(9))
+                Text(c.running ? c.status : "Stopped").font(.ui(12, weight: .medium)).frame(minWidth: S(110), alignment: .leading)
             }
             if let f = c.frame, f.clipped.contains(true) {
                 Label("Input clipped: increase V/div", systemImage: "exclamationmark.triangle.fill")
-                    .foregroundStyle(.orange).font(.system(size: 12))
+                    .foregroundStyle(.orange).font(.ui(12))
             }
             Spacer()
-            Text(planDescription).font(.system(size: 11)).foregroundStyle(.secondary)
-            Menu {
+            Text(planDescription).font(.ui(11)).foregroundStyle(.secondary)
+            ScaledMenu(title: "Export", systemImage: "square.and.arrow.up") {
                 Button("Save waveform as CSV…") {
                     if let csv = c.exportCSV() {
                         AppModel.save(text: csv, suggestedName: "scope-\(AppModel.timestamp).csv", type: .commaSeparatedText)
@@ -81,10 +81,7 @@ struct ScopeView: View {
                 }
                 Button("Save screenshot as PNG…") { saveScreenshot() }
                 Button("Copy measurements") { copyMeasurements() }
-            } label: {
-                Label("Export", systemImage: "square.and.arrow.up")
             }
-            .frame(width: 100)
             if model.isDemo {
                 Button("Close demo") { model.closeDemo() }
             }
@@ -133,7 +130,7 @@ struct ScopeCanvas: View {
     @State var dragStartValue: Double = 0
     @State var hover: CGPoint?
 
-    let margin: CGFloat = 18
+    var margin: CGFloat { S(18) }
 
     var body: some View {
         GeometryReader { geo in
@@ -295,11 +292,11 @@ struct ScopeCanvas: View {
         for ch in 0..<2 where s.channels[ch].enabled {
             let y = min(plot.maxY, max(plot.minY, yFor(div: s.channels[ch].position, plot: plot)))
             var tri = Path()
-            tri.move(to: CGPoint(x: 1, y: y - 7)); tri.addLine(to: CGPoint(x: margin - 2, y: y))
-            tri.addLine(to: CGPoint(x: 1, y: y + 7)); tri.closeSubpath()
+            tri.move(to: CGPoint(x: 1, y: y - S(7))); tri.addLine(to: CGPoint(x: margin - 2, y: y))
+            tri.addLine(to: CGPoint(x: 1, y: y + S(7))); tri.closeSubpath()
             ctx.fill(tri, with: .color(Palette.ch[ch]))
-            ctx.draw(Text("\(ch + 1)").font(.system(size: 9, weight: .bold)).foregroundColor(.black),
-                     at: CGPoint(x: 6, y: y))
+            ctx.draw(Text("\(ch + 1)").font(.ui(9, weight: .bold)).foregroundColor(.black),
+                     at: CGPoint(x: S(6), y: y))
         }
         guard !s.xyMode else { return }
         let src = s.trigger.source
@@ -307,8 +304,8 @@ struct ScopeCanvas: View {
             let ty = yFor(volts: s.trigger.level, channel: src, plot: plot)
             let y = min(plot.maxY, max(plot.minY, ty))
             var tri = Path()
-            tri.move(to: CGPoint(x: plot.maxX + margin - 1, y: y - 7)); tri.addLine(to: CGPoint(x: plot.maxX + 2, y: y))
-            tri.addLine(to: CGPoint(x: plot.maxX + margin - 1, y: y + 7)); tri.closeSubpath()
+            tri.move(to: CGPoint(x: plot.maxX + margin - 1, y: y - S(7))); tri.addLine(to: CGPoint(x: plot.maxX + 2, y: y))
+            tri.addLine(to: CGPoint(x: plot.maxX + margin - 1, y: y + S(7))); tri.closeSubpath()
             ctx.fill(tri, with: .color(Palette.ch[src]))
             if dragTarget == .triggerLevel {
                 var line = Path()
@@ -320,10 +317,10 @@ struct ScopeCanvas: View {
         if !(c.frame?.roll ?? false) {
             let tx = plot.minX + plot.width * CGFloat(s.trigger.position)
             var tri = Path()
-            tri.move(to: CGPoint(x: tx - 7, y: 1)); tri.addLine(to: CGPoint(x: tx, y: margin - 2))
-            tri.addLine(to: CGPoint(x: tx + 7, y: 1)); tri.closeSubpath()
+            tri.move(to: CGPoint(x: tx - S(7), y: 1)); tri.addLine(to: CGPoint(x: tx, y: margin - 2))
+            tri.addLine(to: CGPoint(x: tx + S(7), y: 1)); tri.closeSubpath()
             ctx.fill(tri, with: .color(.orange))
-            ctx.draw(Text("T").font(.system(size: 9, weight: .bold)).foregroundColor(.black), at: CGPoint(x: tx, y: 6))
+            ctx.draw(Text("T").font(.ui(9, weight: .bold)).foregroundColor(.black), at: CGPoint(x: tx, y: S(6)))
         }
     }
 
@@ -334,8 +331,8 @@ struct ScopeCanvas: View {
                 let x = plot.minX + plot.width * CGFloat(t)
                 var p = Path(); p.move(to: CGPoint(x: x, y: plot.minY)); p.addLine(to: CGPoint(x: x, y: plot.maxY))
                 ctx.stroke(p, with: .color(Palette.cursor), style: StrokeStyle(lineWidth: 1, dash: [6, 3]))
-                ctx.draw(Text(i == 0 ? "A" : "B").font(.system(size: 10, weight: .bold)).foregroundColor(Palette.cursor),
-                         at: CGPoint(x: x + 7, y: plot.minY + 8))
+                ctx.draw(Text(i == 0 ? "A" : "B").font(.ui(10, weight: .bold)).foregroundColor(Palette.cursor),
+                         at: CGPoint(x: x + S(7), y: plot.minY + S(8)))
             }
         }
         if s.voltCursors {
@@ -343,8 +340,8 @@ struct ScopeCanvas: View {
                 let y = yFor(div: d, plot: plot)
                 var p = Path(); p.move(to: CGPoint(x: plot.minX, y: y)); p.addLine(to: CGPoint(x: plot.maxX, y: y))
                 ctx.stroke(p, with: .color(Palette.cursor), style: StrokeStyle(lineWidth: 1, dash: [6, 3]))
-                ctx.draw(Text(i == 0 ? "A" : "B").font(.system(size: 10, weight: .bold)).foregroundColor(Palette.cursor),
-                         at: CGPoint(x: plot.minX + 8, y: y - 8))
+                ctx.draw(Text(i == 0 ? "A" : "B").font(.ui(10, weight: .bold)).foregroundColor(Palette.cursor),
+                         at: CGPoint(x: plot.minX + S(8), y: y - S(8)))
             }
         }
     }
@@ -352,25 +349,25 @@ struct ScopeCanvas: View {
     private func drawLabels(ctx: inout GraphicsContext, plot: CGRect) {
         let s = c.settings
         var x = plot.minX + 6
-        let y = plot.maxY - 14
+        let y = plot.maxY - S(14)
         for ch in 0..<2 where s.channels[ch].enabled {
             let cs = s.channels[ch]
             let txt = "CH\(ch + 1) \(SI.format(cs.displayVoltsPerDiv, unit: "V"))/div \(cs.ac ? "AC" : "DC")\(cs.probe == 10 ? " ×10" : "")\(cs.inverted ? " INV" : "")"
-            ctx.draw(Text(txt).font(.system(size: 11, design: .monospaced)).foregroundColor(Palette.ch[ch]),
-                     at: CGPoint(x: x, y: y), anchor: .leading)
-            x += 210
+            let label = ctx.resolve(Text(txt).font(.ui(11, design: .monospaced)).foregroundColor(Palette.ch[ch]))
+            ctx.draw(label, at: CGPoint(x: x, y: y), anchor: .leading)
+            x += max(S(210), label.measure(in: CGSize(width: 10_000, height: 100)).width + S(24))
         }
         if s.math != .off {
             ctx.draw(Text("M \(s.math.rawValue) \(SI.format(c.mathVoltsPerDiv, unit: s.math == .product ? "V²" : "V"))/div")
-                .font(.system(size: 11, design: .monospaced)).foregroundColor(Palette.math),
+                .font(.ui(11, design: .monospaced)).foregroundColor(Palette.math),
                      at: CGPoint(x: x, y: y), anchor: .leading)
         }
         let tb = "\(SI.format(s.timebase, unit: "s"))/div"
-        ctx.draw(Text(tb).font(.system(size: 11, design: .monospaced)).foregroundColor(.white),
+        ctx.draw(Text(tb).font(.ui(11, design: .monospaced)).foregroundColor(.white),
                  at: CGPoint(x: plot.maxX - 6, y: y), anchor: .trailing)
         let trig = "Trig CH\(s.trigger.source + 1) \(s.trigger.slope == .rising ? "↑" : s.trigger.slope == .falling ? "↓" : "↕") \(SI.format(s.trigger.level, unit: "V"))"
-        ctx.draw(Text(trig).font(.system(size: 11, design: .monospaced)).foregroundColor(.orange),
-                 at: CGPoint(x: plot.maxX - 6, y: plot.minY + 10), anchor: .trailing)
+        ctx.draw(Text(trig).font(.ui(11, design: .monospaced)).foregroundColor(.orange),
+                 at: CGPoint(x: plot.maxX - 6, y: plot.minY + S(10)), anchor: .trailing)
 
         if let h = hover, plot.contains(h), let f = c.frame, interactive {
             let t = (Double(h.x - plot.minX) / Double(plot.width) - (f.roll ? 1 : s.trigger.position)) * f.timeSpan
@@ -380,8 +377,8 @@ struct ScopeCanvas: View {
                 let v = (div - s.channels[ch].position) * s.channels[ch].displayVoltsPerDiv
                 parts.append("CH\(ch + 1) \(SI.format(v, unit: "V"))")
             }
-            ctx.draw(Text(parts.joined(separator: "   ")).font(.system(size: 10, design: .monospaced)).foregroundColor(.gray),
-                     at: CGPoint(x: plot.minX + 6, y: plot.minY + 10), anchor: .leading)
+            ctx.draw(Text(parts.joined(separator: "   ")).font(.ui(10, design: .monospaced)).foregroundColor(.gray),
+                     at: CGPoint(x: plot.minX + 6, y: plot.minY + S(10)), anchor: .leading)
         }
     }
 
@@ -470,7 +467,7 @@ struct XYCanvas: View {
             }
             ctx.stroke(path, with: .color(Palette.fft), lineWidth: 1)
             ctx.draw(Text("X: CH1 \(SI.format(s.channels[0].displayVoltsPerDiv, unit: "V"))/div   Y: CH2 \(SI.format(s.channels[1].displayVoltsPerDiv, unit: "V"))/div")
-                .font(.system(size: 11, design: .monospaced)).foregroundColor(.white),
+                .font(.ui(11, design: .monospaced)).foregroundColor(.white),
                      at: CGPoint(x: plot.minX + 4, y: plot.maxY + 10), anchor: .leading)
         }
         .background(Palette.screen)
@@ -485,18 +482,18 @@ struct SpectrumCanvas: View {
 
     var body: some View {
         Canvas { ctx, size in
-            let plot = CGRect(x: 44, y: 8, width: size.width - 56, height: size.height - 28)
+            let plot = CGRect(x: S(44), y: 8, width: size.width - S(56), height: size.height - S(28))
             var grid = Path()
             var db = bottom
             while db <= top {
                 let y = yFor(db, plot)
                 grid.move(to: CGPoint(x: plot.minX, y: y)); grid.addLine(to: CGPoint(x: plot.maxX, y: y))
-                ctx.draw(Text("\(Int(db))").font(.system(size: 9)).foregroundColor(.gray), at: CGPoint(x: plot.minX - 4, y: y), anchor: .trailing)
+                ctx.draw(Text("\(Int(db))").font(.ui(9)).foregroundColor(.gray), at: CGPoint(x: plot.minX - 4, y: y), anchor: .trailing)
                 db += 20
             }
             ctx.stroke(grid, with: .color(Palette.grid), lineWidth: 0.6)
             ctx.stroke(Path(plot), with: .color(Palette.gridStrong), lineWidth: 1)
-            ctx.draw(Text("dBV").font(.system(size: 9)).foregroundColor(.gray), at: CGPoint(x: 4, y: plot.minY), anchor: .topLeading)
+            ctx.draw(Text("dBV").font(.ui(9)).foregroundColor(.gray), at: CGPoint(x: 4, y: plot.minY), anchor: .topLeading)
             guard let sp = c.spectrum, sp.magnitudes.count > 2 else {
                 ctx.draw(Text(c.frame?.roll == true ? "FFT is not available in roll mode" : "Waiting for data…").foregroundColor(.gray),
                          at: CGPoint(x: plot.midX, y: plot.midY))
@@ -515,8 +512,8 @@ struct SpectrumCanvas: View {
             // Frequency axis labels.
             for k in 0...5 {
                 let f = logX ? fmin * pow(fmax / fmin, Double(k) / 5) : fmax * Double(k) / 5
-                ctx.draw(Text(SI.format(f, unit: "Hz", digits: 2)).font(.system(size: 9)).foregroundColor(.gray),
-                         at: CGPoint(x: xFor(f), y: plot.maxY + 9))
+                ctx.draw(Text(SI.format(f, unit: "Hz", digits: 2)).font(.ui(9)).foregroundColor(.gray),
+                         at: CGPoint(x: xFor(f), y: plot.maxY + S(9)))
             }
             // Peak-hold per pixel column.
             let cols = Int(plot.width)
@@ -540,13 +537,13 @@ struct SpectrumCanvas: View {
                 let y = yFor(20 * log10(max(p.magnitude, 1e-9)), plot)
                 ctx.fill(Path(ellipseIn: CGRect(x: x - 3, y: y - 3, width: 6, height: 6)), with: .color(.white))
                 ctx.draw(Text("\(SI.format(p.frequency, unit: "Hz")) \(String(format: "%.1f", 20 * log10(max(p.magnitude, 1e-9)))) dBV")
-                    .font(.system(size: 10, weight: i == 0 ? .bold : .regular)).foregroundColor(.white),
-                         at: CGPoint(x: x + 5, y: y - 8), anchor: .leading)
+                    .font(.ui(10, weight: i == 0 ? .bold : .regular)).foregroundColor(.white),
+                         at: CGPoint(x: x + 5, y: y - S(8)), anchor: .leading)
             }
             var info = "CH\(c.settings.fftSource + 1) · \(c.settings.fftWindow.rawValue) · RBW \(SI.format(sp.binWidth, unit: "Hz"))"
             if let thd = sp.thd() { info += String(format: " · THD %.2f%%", thd * 100) }
-            ctx.draw(Text(info).font(.system(size: 10, design: .monospaced)).foregroundColor(Palette.fft),
-                     at: CGPoint(x: plot.maxX - 4, y: plot.minY + 8), anchor: .trailing)
+            ctx.draw(Text(info).font(.ui(10, design: .monospaced)).foregroundColor(Palette.fft),
+                     at: CGPoint(x: plot.maxX - 4, y: plot.minY + S(8)), anchor: .trailing)
         }
         .background(Palette.screen)
     }
@@ -590,17 +587,19 @@ struct MeasurementBar: View {
         VStack(alignment: .leading, spacing: 4) {
             ForEach(0..<2, id: \.self) { ch in
                 if c.settings.channels[ch].enabled, let m = c.measurements[ch] {
-                    HStack(spacing: 0) {
-                        Text("CH\(ch + 1)").font(.system(size: 11, weight: .bold)).foregroundColor(Palette.ch[ch])
-                            .frame(width: 40, alignment: .leading)
-                        ForEach(Self.items(m)) { item in
-                            VStack(alignment: .leading, spacing: 0) {
-                                Text(item.name).font(.system(size: 9)).foregroundStyle(.secondary)
-                                Text(item.value).font(.system(size: 11, design: .monospaced))
+                    HStack(alignment: .top, spacing: 0) {
+                        Text("CH\(ch + 1)").font(.ui(11, weight: .bold)).foregroundColor(Palette.ch[ch])
+                            .frame(width: S(40), alignment: .leading)
+                        // Wraps onto extra rows when the text is large or the window narrow.
+                        LazyVGrid(columns: [GridItem(.adaptive(minimum: S(78)), spacing: S(4), alignment: .leading)],
+                                  alignment: .leading, spacing: S(3)) {
+                            ForEach(Self.items(m)) { item in
+                                VStack(alignment: .leading, spacing: 0) {
+                                    Text(item.name).font(.ui(9)).foregroundStyle(.secondary)
+                                    Text(item.value).font(.ui(11, design: .monospaced)).lineLimit(1)
+                                }
                             }
-                            .frame(minWidth: 70, alignment: .leading)
                         }
-                        Spacer(minLength: 0)
                     }
                 }
             }
@@ -638,7 +637,7 @@ struct MeasurementBar: View {
             parts.append("CH\(ch + 1) VA \(SI.format(va, unit: "V")) VB \(SI.format(vb, unit: "V")) ΔV \(SI.format(vb - va, unit: "V"))")
         }
         return Text(parts.joined(separator: "    "))
-            .font(.system(size: 11, design: .monospaced))
+            .font(.ui(11, design: .monospaced))
             .foregroundColor(Palette.cursor)
     }
 }

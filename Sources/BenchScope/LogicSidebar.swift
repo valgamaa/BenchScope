@@ -19,7 +19,8 @@ struct LogicSidebar: View {
                 }
                 .padding(10)
             }
-            .frame(maxHeight: 520)
+            .frame(maxHeight: S(520))
+            .layoutPriority(1)
             decodedTable
         }
     }
@@ -28,28 +29,25 @@ struct LogicSidebar: View {
         SideSection(title: "Trigger") {
             Text(c.settings.trigger.isEnabled ? "Capture starts when every condition is true at once."
                  : "No trigger: capture starts immediately.")
-                .font(.system(size: 10)).foregroundStyle(.secondary)
-            LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 4) {
+                .font(.ui(10)).foregroundStyle(.secondary)
+            LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: S(4)) {
                 ForEach(0..<c.settings.channelCount, id: \.self) { ch in
                     HStack(spacing: 4) {
-                        Text(c.settings.names[ch]).font(.system(size: 11)).lineLimit(1).frame(width: 44, alignment: .leading)
-                        Picker("", selection: $c.settings.trigger.conditions[ch]) {
-                            ForEach(LogicCondition.allCases) { cond in
-                                Text("\(cond.rawValue)  \(cond.label)").tag(cond)
-                            }
+                        Text(c.settings.names[ch]).font(.ui(11)).lineLimit(1).frame(width: S(44), alignment: .leading)
+                        MenuPicker(selection: $c.settings.trigger.conditions[ch],
+                                   options: Array(LogicCondition.allCases), display: { $0.rawValue }) {
+                            "\($0.rawValue)  \($0.label)"
                         }
-                        .labelsHidden()
-                        .controlSize(.small)
                     }
                 }
             }
             Row(label: "Pre-trigger") {
                 Slider(value: $c.settings.preTrigger, in: 0...0.9)
-                Text("\(Int(c.settings.preTrigger * 100)) %").font(.system(size: 11, design: .monospaced)).frame(width: 40)
+                Text("\(Int(c.settings.preTrigger * 100)) %").font(.ui(11, design: .monospaced)).frame(width: S(40))
             }
             .disabled(!c.settings.trigger.isEnabled)
             Button("Clear trigger") { c.settings.trigger = LogicTrigger() }
-                .controlSize(.small)
+                .controlSize(TextScale.small)
                 .disabled(!c.settings.trigger.isEnabled)
         }
         .disabled(c.isBusy)
@@ -69,21 +67,20 @@ struct LogicSidebar: View {
                     }
                     .buttonStyle(.plain)
                     Spacer()
-                    Text("\(c.decoded[d.id]?.count ?? 0)").font(.system(size: 10)).foregroundStyle(.secondary)
+                    Text("\(c.decoded[d.id]?.count ?? 0)").font(.ui(10)).foregroundStyle(.secondary)
                     Button { editing = d } label: { Image(systemName: "slider.horizontal.3") }.buttonStyle(.borderless)
                     Button {
                         c.settings.decoders.removeAll { $0.id == d.id }
                         if selectedDecoder == d.id { selectedDecoder = nil }
                     } label: { Image(systemName: "trash") }.buttonStyle(.borderless)
                 }
-                .font(.system(size: 12))
+                .font(.ui(12))
             }
-            Menu("Add decoder") {
+            ScaledMenu(title: "Add decoder") {
                 Button("UART (serial)") { editing = DecoderEntry(config: .uart(UARTConfig())) }
                 Button("I²C") { editing = DecoderEntry(config: .i2c(I2CConfig())) }
                 Button("SPI") { editing = DecoderEntry(config: .spi(SPIConfig())) }
             }
-            .frame(maxWidth: 160)
         }
     }
 
@@ -94,12 +91,12 @@ struct LogicSidebar: View {
                     HStack {
                         Toggle("", isOn: Binding(get: { !c.settings.hidden[ch] }, set: { c.settings.hidden[ch] = !$0 }))
                             .labelsHidden()
-                        Text("D\(ch)").font(.system(size: 11, design: .monospaced)).frame(width: 30, alignment: .leading)
-                        TextField("D\(ch)", text: $c.settings.names[ch]).textFieldStyle(.roundedBorder).controlSize(.small)
+                        Text("D\(ch)").font(.ui(11, design: .monospaced)).frame(width: S(30), alignment: .leading)
+                        TextField("D\(ch)", text: $c.settings.names[ch]).textFieldStyle(.roundedBorder).controlSize(TextScale.small)
                     }
                 }
             }
-            .font(.system(size: 12))
+            .font(.ui(12))
         }
     }
 
@@ -113,17 +110,17 @@ struct LogicSidebar: View {
                         let st = cap.edgeStats(ch, in: lo..<hi)
                         if st.frequency != nil || st.duty != nil {
                             HStack {
-                                Text(c.settings.names[ch]).frame(width: 50, alignment: .leading)
-                                Text(st.frequency.map { SI.format($0, unit: "Hz") } ?? "--").frame(width: 90, alignment: .trailing)
-                                Text(st.duty.map { String(format: "%.1f %%", $0 * 100) } ?? "--").frame(width: 60, alignment: .trailing)
+                                Text(c.settings.names[ch]).frame(width: S(50), alignment: .leading)
+                                Text(st.frequency.map { SI.format($0, unit: "Hz") } ?? "--").frame(width: S(90), alignment: .trailing)
+                                Text(st.duty.map { String(format: "%.1f %%", $0 * 100) } ?? "--").frame(width: S(60), alignment: .trailing)
                             }
-                            .font(.system(size: 11, design: .monospaced))
+                            .font(.ui(11, design: .monospaced))
                         }
                     }
                 }
             } else {
                 Text("Capture something to see frequency and duty cycle per channel.")
-                    .font(.system(size: 10)).foregroundStyle(.secondary)
+                    .font(.ui(10)).foregroundStyle(.secondary)
             }
         }
     }
@@ -136,28 +133,28 @@ struct LogicSidebar: View {
         let shown = Array(items.filter { $0.kind != .ack && $0.kind != .start && $0.kind != .stop }.prefix(5000))
         return VStack(alignment: .leading, spacing: 0) {
             HStack {
-                Text("Decoded data").font(.system(size: 11, weight: .semibold)).foregroundStyle(.secondary).textCase(.uppercase)
+                Text("Decoded data").font(.ui(11, weight: .semibold)).foregroundStyle(.secondary).textCase(.uppercase)
                 Spacer()
                 if items.count > 0 {
-                    Button("Copy text") { copyText(items) }.controlSize(.small)
+                    Button("Copy text") { copyText(items) }.controlSize(TextScale.small)
                 }
             }
             .padding(.horizontal, 10).padding(.vertical, 4)
             List(shown) { it in
                 HStack {
                     Text(SI.format((Double(it.start) - ref) / rate, unit: "s"))
-                        .frame(width: 80, alignment: .trailing).foregroundStyle(.secondary)
-                    Circle().fill(Palette.decoderColors[it.kind] ?? .gray).frame(width: 6, height: 6)
+                        .frame(width: S(80), alignment: .trailing).foregroundStyle(.secondary)
+                    Circle().fill(Palette.decoderColors[it.kind] ?? .gray).frame(width: S(6), height: S(6))
                     Text(it.text)
                     Spacer()
                 }
-                .font(.system(size: 11, design: .monospaced))
+                .font(.ui(11, design: .monospaced))
                 .contentShape(Rectangle())
                 .onTapGesture { c.jump(to: it) }
             }
             .listStyle(.plain)
             if items.count > shown.count + items.filter({ $0.kind == .ack || $0.kind == .start || $0.kind == .stop }).count {
-                Text("Showing the first 5000 rows. Export to CSV for all of them.").font(.system(size: 10)).foregroundStyle(.secondary)
+                Text("Showing the first 5000 rows. Export to CSV for all of them.").font(.ui(10)).foregroundStyle(.secondary)
                     .padding(6)
             }
         }
@@ -188,21 +185,26 @@ struct DecoderEditor: View {
     private var channelCount: Int { c.settings.channelCount }
 
     private func channelPicker(_ title: String, _ binding: Binding<Int>) -> some View {
-        Picker(title, selection: binding) {
-            ForEach(0..<channelCount, id: \.self) { Text("D\($0) · \(c.settings.names[$0])").tag($0) }
-        }
+        let names = c.settings.names
+        return menu(title, binding, Array(0..<channelCount)) { "D\($0) · \(names[$0])" }
     }
 
     private func optionalChannelPicker(_ title: String, _ binding: Binding<Int?>) -> some View {
-        Picker(title, selection: binding) {
-            Text("Not used").tag(Int?.none)
-            ForEach(0..<channelCount, id: \.self) { Text("D\($0) · \(c.settings.names[$0])").tag(Int?.some($0)) }
+        let names = c.settings.names
+        return menu(title, binding, [nil] + (0..<channelCount).map { Optional($0) }) { ch in
+            ch.map { "D\($0) · \(names[$0])" } ?? "Not used"
         }
+    }
+
+    /// Labelled pop-up for the form, with text at the app text size.
+    private func menu<T: Hashable>(_ title: String, _ binding: Binding<T>, _ options: [T],
+                                   _ label: @escaping (T) -> String) -> some View {
+        LabeledContent(title) { MenuPicker(selection: binding, options: options, label: label) }
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Decoder settings").font(.title2.weight(.semibold))
+            Text("Decoder settings").font(.ui(17, weight: .semibold))
             Form {
                 switch entry.config {
                 case .uart:
@@ -220,7 +222,7 @@ struct DecoderEditor: View {
             }
         }
         .padding(20)
-        .frame(width: 440)
+        .frame(width: S(440))
     }
 
     private var uart: Binding<UARTConfig> {
@@ -239,12 +241,8 @@ struct DecoderEditor: View {
     @ViewBuilder private var uartForm: some View {
         channelPicker("Channel", uart.channel)
         HStack {
-            Picker("Baud rate", selection: uart.baud) {
-                ForEach(UARTDecoder.standardBauds, id: \.self) { Text("\($0)").tag($0) }
-                if !UARTDecoder.standardBauds.contains(uart.wrappedValue.baud) {
-                    Text("\(uart.wrappedValue.baud)").tag(uart.wrappedValue.baud)
-                }
-            }
+            menu("Baud rate", uart.baud,
+                 UARTDecoder.standardBauds + (UARTDecoder.standardBauds.contains(uart.wrappedValue.baud) ? [] : [uart.wrappedValue.baud])) { "\($0)" }
             Button("Detect") {
                 if let cap = c.capture, let b = UARTDecoder.guessBaud(cap, channel: uart.wrappedValue.channel) {
                     uart.wrappedValue.baud = b
@@ -252,21 +250,19 @@ struct DecoderEditor: View {
             }
             .disabled(c.capture == nil)
         }
-        Picker("Data bits", selection: uart.dataBits) { ForEach(5...9, id: \.self) { Text("\($0)").tag($0) } }
-        Picker("Parity", selection: uart.parity) { ForEach(Parity.allCases) { Text($0.rawValue).tag($0) } }
-        Picker("Stop bits", selection: uart.stopBits) {
-            Text("1").tag(1.0); Text("1.5").tag(1.5); Text("2").tag(2.0)
-        }
+        menu("Data bits", uart.dataBits, Array(5...9)) { "\($0)" }
+        menu("Parity", uart.parity, Array(Parity.allCases)) { $0.rawValue }
+        menu("Stop bits", uart.stopBits, [1.0, 1.5, 2.0]) { $0 == 1.5 ? "1.5" : "\(Int($0))" }
         Toggle("Inverted (idle low, e.g. RS-232 levels through a divider)", isOn: uart.inverted)
-        Picker("Show as", selection: uart.format) { ForEach(DataFormat.allCases) { Text($0.rawValue).tag($0) } }
+        menu("Show as", uart.format, Array(DataFormat.allCases)) { $0.rawValue }
     }
 
     @ViewBuilder private var i2cForm: some View {
         channelPicker("SCL (clock)", i2c.scl)
         channelPicker("SDA (data)", i2c.sda)
-        Picker("Show as", selection: i2c.format) { ForEach(DataFormat.allCases) { Text($0.rawValue).tag($0) } }
+        menu("Show as", i2c.format, Array(DataFormat.allCases)) { $0.rawValue }
         Text("Sample at least 4× the bus clock: 400 kHz I²C needs 2 MS/s or more.")
-            .font(.system(size: 11)).foregroundStyle(.secondary)
+            .font(.ui(11)).foregroundStyle(.secondary)
     }
 
     @ViewBuilder private var spiForm: some View {
@@ -275,14 +271,9 @@ struct DecoderEditor: View {
         optionalChannelPicker("MISO", spi.miso)
         optionalChannelPicker("CS", spi.cs)
         Toggle("CS active low", isOn: spi.csActiveLow)
-        Picker("Mode", selection: spi.mode) {
-            Text("0 (CPOL 0, CPHA 0)").tag(0)
-            Text("1 (CPOL 0, CPHA 1)").tag(1)
-            Text("2 (CPOL 1, CPHA 0)").tag(2)
-            Text("3 (CPOL 1, CPHA 1)").tag(3)
-        }
-        Picker("Word size", selection: spi.bitsPerWord) { ForEach([4, 8, 9, 10, 12, 16, 24, 32], id: \.self) { Text("\($0) bits").tag($0) } }
+        menu("Mode", spi.mode, [0, 1, 2, 3]) { "\($0) (CPOL \($0 >> 1), CPHA \($0 & 1))" }
+        menu("Word size", spi.bitsPerWord, [4, 8, 9, 10, 12, 16, 24, 32]) { "\($0) bits" }
         Toggle("MSB first", isOn: spi.msbFirst)
-        Picker("Show as", selection: spi.format) { ForEach(DataFormat.allCases) { Text($0.rawValue).tag($0) } }
+        menu("Show as", spi.format, Array(DataFormat.allCases)) { $0.rawValue }
     }
 }

@@ -53,6 +53,8 @@ cat > "$APP/Contents/Info.plist" <<PLIST
 </plist>
 PLIST
 
+# Extended attributes (e.g. com.apple.provenance, Finder info) make codesign fail.
+xattr -cr "$APP"
 codesign --force --deep --sign - "$APP"
 echo "Built $APP"
 echo "Run it with: open $APP"
