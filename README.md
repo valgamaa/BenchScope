@@ -36,22 +36,88 @@ There's also a demo oscilloscope and demo logic analyser with simulated signals 
 - Frequency and duty cycle per channel for the visible window
 - Export as VCD (opens in PulseView or GTKWave) and decoded data as CSV
 
+## Requirements
+
+### Hardware
+
+- **Hantek 6022BL** (oscilloscope + 16-channel logic analyser). The 6022BE is detected but not supported yet: this build only loads 6022BL firmware.
+- A direct USB 2.0 port or a powered hub. Some unpowered hubs can't supply enough current.
+
+### To run the app
+
+- **macOS 27 or later** if you build against Homebrew's libusb. Homebrew builds its bottles for the macOS you're running, and the bundled `libusb-1.0.0.dylib` carries that minimum. The app itself targets macOS 13 (see *Building for older macOS* below).
+- **No drivers or kernel extensions.** BenchScope talks to the device through libusb in user space.
+- **No firmware downloads.** Both firmware images are compiled into the app and uploaded to the device's RAM on every plug-in:
+
+| Firmware | Used for | Source | Version | Licence |
+|----------|----------|--------|---------|---------|
+| `dso6022bl-firmware.hex` | Oscilloscope (H position) | [Ho-Ro/Hantek6022API](https://github.com/Ho-Ro/Hantek6022API) | FW 0x0210 (v2.10) | GPL-3.0-or-later, with LGPL-2.1 fx2lib parts |
+| `fx2lafw-sigrok-fx2-16ch.fw` | Logic analyser (P position) | [sigrok-firmware-fx2lafw](https://sigrok.org/wiki/Fx2lafw) | 0.1.7 | GPL-2.0-or-later |
+
+`scripts/genfw.py` regenerates `Sources/BenchUSB/EmbeddedFirmware.swift` from those two files.
+
+### To build it
+
+| Dependency | Version used | Install |
+|------------|--------------|---------|
+| Xcode, or the Command Line Tools, with Swift 6.x | Swift 6.4 (Xcode, macOS SDK 27) | `xcode-select --install` or Xcode from the App Store |
+| [Homebrew](https://brew.sh) | any current | see brew.sh |
+| libusb | 1.0.30 | `brew install libusb` |
+| pkgconf (provides `pkg-config`) | 3.0.11 | `brew install pkgconf` |
+
+`./scripts/build-app.sh` installs libusb and pkgconf for you if they're missing.
+
 ## Building
 
-You need the Xcode command line tools (`xcode-select --install`) and [Homebrew](https://brew.sh).
-
 ```sh
-./scripts/build-app.sh      # installs libusb + pkgconf if needed, builds build/BenchScope.app
+git clone https://github.com/valgamaa/BenchScope.git
+cd BenchScope
+./scripts/build-app.sh      # builds build/BenchScope.app with libusb bundled inside
 open build/BenchScope.app
 ```
 
-For development:
+Copy `build/BenchScope.app` to `/Applications` if you want to keep it.
+
+For development, point SwiftPM at Homebrew's pkg-config files first:
 
 ```sh
+export PKG_CONFIG_PATH="$(brew --prefix)/lib/pkgconfig"
 swift build
 swift test                  # signal processing, decoders and firmware tests
 swift run BenchScope
 ```
+
+### Building for older macOS
+
+To run on macOS 13–26, build libusb yourself with a lower deployment target and put it ahead of Homebrew's:
+
+```sh
+curl -LO https://github.com/libusb/libusb/releases/download/v1.0.30/libusb-1.0.30.tar.bz2
+tar xf libusb-1.0.30.tar.bz2 && cd libusb-1.0.30
+MACOSX_DEPLOYMENT_TARGET=13.0 ./configure --prefix="$HOME/libusb-13" && make install
+cd ..
+PKG_CONFIG_PATH="$HOME/libusb-13/lib/pkgconfig" ./scripts/build-app.sh
+```
+
+## Text size
+
+All text is drawn 1.5× larger than the macOS default. Change it in the **View** menu:
+
+| Command | Shortcut |
+|---------|----------|
+| Bigger Text | ⌘ + |
+| Smaller Text | ⌘ − |
+| Default Text Size (1.5×) | ⌘ 0 |
+
+The range is 0.8× to 2.5×, and the app remembers your choice.
+
+## Troubleshooting
+
+- **"BenchScope is damaged" or "can't be opened"**: the app is signed ad hoc, not by a registered Apple developer. Right-click it in Finder and choose **Open**, or allow it in System Settings > Privacy & Security. If you downloaded a built copy, `xattr -cr BenchScope.app` clears the quarantine flag.
+- **Device not detected**: check the start screen's status line. Try another cable (some are charge-only) and a port directly on the Mac or a powered hub. `system_profiler SPUSBDataType` should list a device with one of the IDs in the table below.
+- **Wrong mode**: the H/P button is only read at power-up. Unplug, change the button, and plug back in.
+- **Firmware upload fails, or the device vanishes after upload**: that's normal for a moment. The device re-enumerates with a new USB ID after the upload. If it doesn't come back, unplug for a few seconds and try again, and close other programs that might hold the device (sigrok/PulseView, OpenHantek).
+- **6022BE**: detected, but not driven yet (see Requirements).
 
 ## How it works
 
@@ -66,4 +132,12 @@ swift run BenchScope
 
 ## Licence
 
-GPL-3.0-or-later. The embedded firmware is GPL/LGPL: the Ho-Ro DSO6022BL firmware is GPL-3.0-or-later with LGPL-2.1 fx2lib parts, and sigrok fx2lafw is GPL-2.0-or-later.
+BenchScope is GPL-3.0-or-later (see `LICENSE`).
+
+Third-party components:
+
+- **libusb** 1.0.30, LGPL-2.1-or-later, © the libusb contributors. It's linked dynamically and copied into `BenchScope.app/Contents/Frameworks/libusb-1.0.0.dylib` by `build-app.sh`. You can replace that file with your own build of libusb. Source: https://github.com/libusb/libusb
+- **Hantek 6022BL scope firmware** from Ho-Ro/Hantek6022API, GPL-3.0-or-later, with LGPL-2.1 fx2lib parts. Embedded in the app.
+- **sigrok fx2lafw** 0.1.7, GPL-2.0-or-later. Embedded in the app.
+
+See `THIRD_PARTY_NOTICES.md` for details.

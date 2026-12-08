@@ -11,7 +11,7 @@ BREW_PREFIX="$(brew --prefix)"
 for pkg in libusb pkgconf; do
     brew list --versions "$pkg" >/dev/null 2>&1 || brew install "$pkg"
 done
-export PKG_CONFIG_PATH="$BREW_PREFIX/lib/pkgconfig:${PKG_CONFIG_PATH:-}"
+export PKG_CONFIG_PATH="${PKG_CONFIG_PATH:+$PKG_CONFIG_PATH:}$BREW_PREFIX/lib/pkgconfig"
 export PATH="$BREW_PREFIX/bin:$PATH"
 
 swift build -c release
